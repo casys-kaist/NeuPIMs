@@ -1,10 +1,16 @@
 /build
+/build/
 /.vscode
 /.cache
 
+*.csv
+*.o
+*.so
 *.stats
 
 *.log
+log/
+logs/
 
 # dramsim3 simulation results
 dramsim3.json
@@ -15,3 +21,15 @@ dramsim3epoch.json
 
 log.sh
 perf.*
+
+# Local Python environment
+.venv310/
+
+# Conan generated files
+conan.lock
+conanbuildinfo.cmake
+conanbuildinfo.txt
+conaninfo.txt
+
+# Local experiment files
+graph_info.json
