@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <robin_hood.h>
 #include <spdlog/fmt/ranges.h>
 #include <spdlog/spdlog.h>
@@ -10,7 +12,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -111,7 +112,7 @@ struct Instruction {
     addr_type base_addr;
 
     // for load store instruction operations
-    uint32_t tensor_id;
+    uint32_t tensor_id = 0;
 
     // for matrix multiplication systolic array utilization
     uint32_t tile_m;

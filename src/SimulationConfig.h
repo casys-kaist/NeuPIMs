@@ -15,6 +15,8 @@ enum class IcntType { SIMPLE, BOOKSIM2 };
 
 enum class RunMode { NPU_ONLY, NPU_PIM };
 
+enum class TensorAddressMode { SYNTHETIC, TENSOR_AWARE };
+
 struct SimulationConfig {
     // gpt model config
     std::string model_name;
@@ -85,9 +87,9 @@ struct SimulationConfig {
     std::string log_dir;
 
     /* Client config */
-    uint32_t request_input_seq_len;
-    uint32_t request_interval;
-    uint32_t request_total_cnt;
+    uint32_t request_input_seq_len = 0;
+    uint32_t request_interval = 1;
+    uint32_t request_total_cnt = 0;
     std::string request_dataset_path;
 
     /* ICNT config */
@@ -102,6 +104,7 @@ struct SimulationConfig {
     /* Other configs */
     uint32_t precision;
     std::string layout;
+    TensorAddressMode tensor_address_mode = TensorAddressMode::SYNTHETIC;
 
     uint64_t align_address(uint64_t addr) { return addr - (addr % dram_req_size); }
 };
