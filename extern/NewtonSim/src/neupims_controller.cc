@@ -226,9 +226,6 @@ bool NeuPIMSController::WillAcceptTransaction(uint64_t hex_addr, TransactionType
     bool is_write = req_type == TransactionType::WRITE;
     bool is_read = req_type == TransactionType::READ;
 
-    assert(req_type != TransactionType::COMP);
-    assert(req_type != TransactionType::READRES);
-
     if (is_write) {
         return write_buffer_.size() < write_buffer_.capacity();
     } else if (is_read) {
@@ -611,8 +608,10 @@ void NeuPIMSController::UpdateCommandStats(const Command &cmd) {
         simple_stats_.Increment("num_gact_cmds");
         break;
     case CommandType::COMP:
+        simple_stats_.Increment("num_comp_cmds");
+        break;
     case CommandType::READRES:
-        PrintError("Not support this type in NeuPIMS..", cmd.CommandTypeString());
+        simple_stats_.Increment("num_readres_cmds");
         break;
     case CommandType::PIM_PRECHARGE:
         simple_stats_.Increment("num_pim_precharge_cmds");

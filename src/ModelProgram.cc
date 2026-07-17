@@ -111,23 +111,13 @@ void ModelProgram::init_program() {
                 std::vector<Ptr<BTensor>> mha_pim_inputs = querys;
                 mha_pim_inputs.insert(mha_pim_inputs.end(), keys.begin(),
                                       keys.end());  // querys, keys
-                // auto gemv_softmax = block_gemv_softmax(prefix);
-                // inputs = get_outputs(gemv_softmax, mha_pim_inputs);
+                auto gemv_softmax = block_gemv_softmax(prefix);
+                inputs = get_outputs(gemv_softmax, mha_pim_inputs);
 
                 /* gemv + add */
-                // auto gemv_add = block_gemv_add(prefix);
-                // inputs = get_outputs(gemv_add, inputs);
-
-                auto logit_softmax = add_op(std::make_shared<NeuPIMSLogitSoftmax>(
-                    name_gen(prefix, BlockType::Attention, OperationType::NeuPIMSLogitSoftmax)));
-                inputs = get_outputs(logit_softmax, mha_pim_inputs);
-
-                /* pim_gemv + add */
                 inputs.insert(inputs.end(), values.begin(), values.end());  // logits, values
-
-                auto attend = add_op(std::make_shared<NeuPIMSAttend>(
-                    name_gen(prefix, BlockType::Attention, OperationType::NeuPIMSAttend)));
-                inputs = get_outputs(attend, inputs);
+                auto gemv_add = block_gemv_add(prefix);
+                inputs = get_outputs(gemv_add, inputs);
             }
         }
         find_executable_node(query);
@@ -267,20 +257,13 @@ std::vector<Ptr<BTensor>> ModelProgram::fused_pim_attn_block(uint32_t layer,
     /* pim_gemv + softmax */
     querys.insert(querys.end(), keys.begin(),
                   keys.end());  // querys,keys
-    // auto gemv_softmax = block_gemv_softmax(prefix);
-    // auto ls = get_outputs(gemv_softmax, querys);
-
-    auto logit_softmax = add_op(std::make_shared<NeuPIMSLogitSoftmax>(
-        name_gen(prefix, BlockType::Attention, OperationType::NeuPIMSLogitSoftmax)));
-    auto ls = get_outputs(logit_softmax, querys);
+    auto gemv_softmax = block_gemv_softmax(prefix);
+    auto ls = get_outputs(gemv_softmax, querys);
 
     /* pim_gemv + add */
     ls.insert(ls.end(), values.begin(), values.end());  // logits, values
-    // auto gemv_add = block_gemv_add(prefix);
-    // auto a = get_outputs(gemv_add, ls);
-    auto attend = add_op(std::make_shared<NeuPIMSAttend>(
-        name_gen(prefix, BlockType::Attention, OperationType::NeuPIMSAttend)));
-    auto a = get_outputs(attend, ls);
+    auto gemv_add = block_gemv_add(prefix);
+    auto a = get_outputs(gemv_add, ls);
 
     for (int request_index = 0; request_index < num_requests; ++request_index) {
         // (nh,{1,T},dk) -> ({1,T},E)

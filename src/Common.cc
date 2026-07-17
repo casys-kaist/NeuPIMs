@@ -1,5 +1,8 @@
 #include "Common.h"
 
+#include "TensorAddressMap.h"
+#include "TraceLogger.h"
+
 uint32_t generate_id() {
     static uint32_t id_counter{0};
     return id_counter++;
@@ -75,6 +78,42 @@ std::vector<MemoryAccess *> MemoryAccess::from_instruction(Instruction &inst, ui
                                                            bool request, uint32_t core_id,
                                                            cycle_type start_cycle, int buffer_id,
                                                            StagePlatform stage_platform) {
+    if (Config::global_config.tensor_address_mode == TensorAddressMode::TENSOR_AWARE) {
+        robin_hood::unordered_map<addr_type, addr_type> translated_addrs;
+        for (auto logical_offset : inst.src_addrs) {
+            pre_req_count++;
+            addr_type physical_addr =
+                TensorAddressMap::instance().translate(inst.tensor_id, logical_offset, size);
+            translated_addrs[physical_addr] = logical_offset;
+        }
+
+        std::vector<MemoryAccess *> ret;
+        for (auto &[addr, logical_offset] : translated_addrs) {
+            req_count++;
+            TensorAddress decoded = TensorAddressMap::instance().decode(addr);
+            TraceLogger::instance().record_tensor_memory_event(
+                start_cycle, inst.tensor_id, logical_offset, addr, decoded.channel, decoded.bank,
+                decoded.row, memAccessTypeString(req_type));
+
+            MemoryAccess *mem_access = new MemoryAccess{
+                .id = id,
+                .dram_address = addr,
+                .spad_address = inst.dest_addr,
+                .size = size,
+                .req_type = req_type,
+                .request = request,
+                .core_id = core_id,
+                .tensor_id = inst.tensor_id,
+                .start_cycle = start_cycle,
+                .buffer_id = buffer_id,
+                .parent_tile = inst.parent_tile,
+                .stage_platform = stage_platform,
+            };
+            ret.push_back(mem_access);
+        }
+        return ret;
+    }
+
     static addr_type const_addr = 0;
     const addr_type max_address = Config::global_config.model_n_embd *
                                   Config::global_config.model_n_embd * 5 * 2 /
@@ -93,6 +132,10 @@ std::vector<MemoryAccess *> MemoryAccess::from_instruction(Instruction &inst, ui
     std::vector<MemoryAccess *> ret;
     for (auto &addr : aligned_src_addrs) {
         req_count++;
+        TensorAddress decoded = TensorAddressMap::instance().decode(addr);
+        TraceLogger::instance().record_tensor_memory_event(
+            start_cycle, inst.tensor_id, addr, addr, decoded.channel, decoded.bank, decoded.row,
+            memAccessTypeString(req_type));
 
         MemoryAccess *mem_access = new MemoryAccess{
             .id = id,
@@ -102,6 +145,7 @@ std::vector<MemoryAccess *> MemoryAccess::from_instruction(Instruction &inst, ui
             .req_type = req_type,
             .request = request,
             .core_id = core_id,
+            .tensor_id = inst.tensor_id,
             .start_cycle = start_cycle,
             .buffer_id = buffer_id,
             .parent_tile = inst.parent_tile,
@@ -198,6 +242,17 @@ SimulationConfig initialize_config(json config) {
     parsed_config.precision = config["precision"];
     parsed_config.layout = config["layout"];
     parsed_config.scheduler_type = config["scheduler"];
+    parsed_config.tensor_address_mode = TensorAddressMode::SYNTHETIC;
+    if (config.contains("tensor_address_mode")) {
+        std::string mode = config["tensor_address_mode"];
+        if (mode == "synthetic" || mode == "SYNTHETIC") {
+            parsed_config.tensor_address_mode = TensorAddressMode::SYNTHETIC;
+        } else if (mode == "tensor_aware" || mode == "TENSOR_AWARE") {
+            parsed_config.tensor_address_mode = TensorAddressMode::TENSOR_AWARE;
+        } else {
+            throw std::runtime_error(fmt::format("Unknown tensor_address_mode {}", mode));
+        }
+    }
     return parsed_config;
 }
 
@@ -458,6 +513,10 @@ MemoryAccess *TransToMemoryAccess(Instruction &inst, uint32_t size, uint32_t cor
     auto it = inst.src_addrs.begin();
     assert(it != inst.src_addrs.end());
     addr_type dram_addr = *it;
+    TensorAddress decoded = TensorAddressMap::instance().decode(dram_addr);
+    TraceLogger::instance().record_tensor_memory_event(
+        start_cycle, inst.tensor_id, dram_addr, dram_addr, decoded.channel, decoded.bank,
+        decoded.row, memAccessTypeString(req_type));
 
     MemoryAccess *mem_request = new MemoryAccess{
         .id = generate_mem_access_id(),
@@ -467,7 +526,10 @@ MemoryAccess *TransToMemoryAccess(Instruction &inst, uint32_t size, uint32_t cor
         .req_type = req_type,  //
         .request = true,
         .core_id = core_id,
+        .tensor_id = inst.tensor_id,
         .start_cycle = start_cycle,
+        .dram_enter_cycle = 0,
+        .dram_finish_cycle = 0,
         .buffer_id = buffer_id,
         .parent_tile = inst.parent_tile,
         .stage_platform = stage_platform,

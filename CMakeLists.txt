@@ -21,7 +21,7 @@ message("BINARY DIR ${CMAKE_BINARY_DIR}")
 
 # For debug
 set(CMAKE_BUILD_TYPE Debug)
-set(CMAKE_CXX_FLAGS "-g -O0 -Wall -Wextra --debug-cpp --trace -rdynamic")
+set(CMAKE_CXX_FLAGS "-g -O0 -Wall -Wextra -rdynamic")
 
 # Build source
 add_subdirectory("${PROJECT_SOURCE_DIR}/src")
@@ -42,4 +42,3 @@ target_link_libraries(Simulator_lib ${CONAN_LIBS} stdc++fs)
 
 enable_testing()
 # add_subdirectory("${PROJECT_SOURCE_DIR}/tests")
-

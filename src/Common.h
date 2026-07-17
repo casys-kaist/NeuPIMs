@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <robin_hood.h>
 #include <spdlog/fmt/ranges.h>
 #include <spdlog/spdlog.h>
@@ -10,7 +12,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -111,7 +112,7 @@ struct Instruction {
     addr_type base_addr;
 
     // for load store instruction operations
-    uint32_t tensor_id;
+    uint32_t tensor_id = 0;
 
     // for matrix multiplication systolic array utilization
     uint32_t tile_m;
@@ -193,9 +194,10 @@ typedef struct MemoryAccess {
     MemoryAccessType req_type;
     bool request;
     uint32_t core_id;
+    uint32_t tensor_id = 0;
     cycle_type start_cycle;
-    cycle_type dram_enter_cycle;
-    cycle_type dram_finish_cycle;
+    cycle_type dram_enter_cycle = 0;
+    cycle_type dram_finish_cycle = 0;
     int buffer_id;
 
     static std::vector<MemoryAccess *> from_instruction(Instruction &inst, uint32_t id,

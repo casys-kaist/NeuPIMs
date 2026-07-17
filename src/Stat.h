@@ -11,6 +11,19 @@
 // TODO: convert global cycle to core cycle
 //  global time / core freq -> core cycle
 // memory_reads, memory_writes: bytes
+typedef struct PerformanceCounterStat {
+    uint64_t pim_active_cycles = 0;
+    uint64_t gemv_compute_cycles = 0;
+    double avg_queue_depth = 0.0;
+    double avg_sram_occupancy = 0.0;
+    double avg_pipeline_utilization = 0.0;
+    double avg_dram_latency = 0.0;
+    uint64_t bank_conflicts = 0;
+    uint64_t row_buffer_hits = 0;
+    uint64_t row_buffer_misses = 0;
+    uint64_t dram_bytes_completed = 0;
+} PerformanceCounterStat;
+
 typedef struct NPUStat {
     NPUStat() = default;
     NPUStat(uint64_t core_cycle_)

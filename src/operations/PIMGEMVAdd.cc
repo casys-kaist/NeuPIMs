@@ -208,7 +208,7 @@ Tile PIMGEMVAdd::initialize_instructions() {
 }
 
 void PIMGEMVAdd::calculate_loops() {
-    assert(sram_size_needed() < 3000 KB);
+    assert(sram_size_needed() < _config.spad_size KB / 2);
 
     // todo: set from config
     uint32_t E = _config.model_n_embd;

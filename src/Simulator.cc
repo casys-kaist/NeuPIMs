@@ -1,6 +1,9 @@
 #include "Simulator.h"
 
 #include <filesystem>
+
+#include "MemoryProfiler.h"
+#include "TraceLogger.h"
 #include <string>
 
 #include "NeuPIMSystolicWS.h"
@@ -254,6 +257,8 @@ void Simulator::cycle() {
     _dram->print_stat();
     _scheduler->print_stat();
     log_stage_stat();
+    TraceLogger::instance().flush();
+    MemoryProfiler::instance().flush();
 }
 
 void Simulator::launch_model(Ptr<Model> model) { _model = model; }

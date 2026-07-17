@@ -1,5 +1,7 @@
 #include "NeuPIMSystolicWS.h"
 
+#include "TraceLogger.h"
+
 NeuPIMSystolicWS::NeuPIMSystolicWS(uint32_t id, SimulationConfig config) : NeuPIMSCore(id, config) {
     auto stat = NPUStat(_core_cycle);
     _stat.push_back(stat);
@@ -31,6 +33,30 @@ void NeuPIMSystolicWS::cycle() {
 
     // update stats
     update_stats();
+    TraceLogger::instance().record_queue_occupancy(_core_cycle, _id, "ld_sa",
+                                                    _ld_inst_queue_for_sa.size());
+    TraceLogger::instance().record_queue_occupancy(_core_cycle, _id, "st_sa",
+                                                    _st_inst_queue_for_sa.size());
+    TraceLogger::instance().record_queue_occupancy(_core_cycle, _id, "ex_sa",
+                                                    _ex_inst_queue_for_sa.size());
+    TraceLogger::instance().record_queue_occupancy(_core_cycle, _id, "ld_pim",
+                                                    _ld_inst_queue_for_pim.size());
+    TraceLogger::instance().record_queue_occupancy(_core_cycle, _id, "st_pim",
+                                                    _st_inst_queue_for_pim.size());
+    TraceLogger::instance().record_queue_occupancy(_core_cycle, _id, "ex_pim",
+                                                    _ex_inst_queue_for_pim.size());
+    TraceLogger::instance().record_sram_utilization(_core_cycle, _id, "spad", _spad.get_current_size(0),
+                                                    _spad.get_size());
+    TraceLogger::instance().record_sram_utilization(_core_cycle, _id, "acc_spad", _acc_spad.get_current_size(0),
+                                                    _acc_spad.get_size());
+    TraceLogger::instance().record_sram_utilization(_core_cycle, _id, "pim_spad", _pim_spad.get_current_size(0),
+                                                    _pim_spad.get_size());
+    TraceLogger::instance().record_sram_utilization(_core_cycle, _id, "pim_acc_spad", _pim_acc_spad.get_current_size(0),
+                                                    _pim_acc_spad.get_size());
+    TraceLogger::instance().record_pipeline_utilization(_core_cycle, _id, "systolic",
+                                                        _compute_pipeline.size(), 1);
+    TraceLogger::instance().record_pipeline_utilization(_core_cycle, _id, "vector",
+                                                        _vector_pipelines.size(), _vector_pipelines.size());
     NeuPIMSCore::cycle();
 }
 
@@ -51,6 +77,8 @@ void NeuPIMSystolicWS::systolic_cycle() {
         } else {
             assert(0);
         }
+        TraceLogger::instance().record_instruction_complete(_core_cycle, _id, false, "systolic",
+                                                              inst);
         _compute_pipeline.pop();
         // spdlog::info("cycle: {}, pop {}", _core_cycle, inst.repr());
     }
@@ -82,6 +110,8 @@ void NeuPIMSystolicWS::vector_unit_cycle() {
             } else {
                 assert(0);
             }
+            TraceLogger::instance().record_instruction_complete(_core_cycle, _id, false, "vector",
+                                                                  inst);
             vector_pipeline.pop();
         }
     }
@@ -124,6 +154,8 @@ void NeuPIMSystolicWS::ld_queue_cycle() {
             for (auto access : accesses) {
                 filled = true;
                 ch_req_dist[AddressConfig::mask_channel(access->dram_address)]++;
+                TraceLogger::instance().record_instruction_issue(_core_cycle, _id, false, "ld_sa",
+                                                                  front, _ld_inst_queue_for_sa.size());
                 push_memory_request1(access);
             }
             _ld_inst_queue_for_sa.pop();
@@ -186,6 +218,8 @@ void NeuPIMSystolicWS::pim_ld_queue_cycle() {
             if (front.opcode == Opcode::PIM_READRES || front.opcode == Opcode::PIM_COMPS_READRES)
                 buffer->reserve(front.dest_addr, buffer_id, front.size, 1);
 
+            TraceLogger::instance().record_instruction_issue(_core_cycle, _id, true, "ld_pim",
+                                                              front, _ld_inst_queue_for_pim.size());
             push_memory_request2(mem_request);
             _ld_inst_queue_for_pim.pop();
 
@@ -222,6 +256,8 @@ void NeuPIMSystolicWS::st_queue_cycle() {
                 assert(0);
             }
             for (auto access : accesses) {
+                TraceLogger::instance().record_instruction_issue(_core_cycle, _id, false, "st_sa",
+                                                                  front, _st_inst_queue_for_sa.size());
                 push_memory_request1(access);
                 _waiting_write_reqs++;
             }
@@ -257,6 +293,8 @@ void NeuPIMSystolicWS::pim_st_queue_cycle() {
                 assert(0);
             }
             for (auto access : accesses) {
+                TraceLogger::instance().record_instruction_issue(_core_cycle, _id, true, "st_pim",
+                                                                  front, _st_inst_queue_for_pim.size());
                 push_memory_request2(access);
                 _waiting_write_reqs++;
             }
@@ -353,6 +391,9 @@ void NeuPIMSystolicWS::update_stats() {
         // } else if (!_vector_pipeline.empty()) {
         // when element in vector pipeline
         for (auto &vector_pipeline : _vector_pipelines) {
+            if (vector_pipeline.empty()) {
+                continue;
+            }
             switch (vector_pipeline.front().opcode) {
                 case Opcode::LAYERNORM:
                     _stat_layernorm_cycle++;
