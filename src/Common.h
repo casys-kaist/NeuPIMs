@@ -194,6 +194,7 @@ typedef struct MemoryAccess {
     MemoryAccessType req_type;
     bool request;
     uint32_t core_id;
+    uint32_t tensor_id = 0;
     cycle_type start_cycle;
     cycle_type dram_enter_cycle = 0;
     cycle_type dram_finish_cycle = 0;

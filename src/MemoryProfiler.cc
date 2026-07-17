@@ -1,5 +1,7 @@
 #include "MemoryProfiler.h"
 
+#include "CAMATOffloadingAdvisor.h"
+
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -21,6 +23,8 @@ void MemoryProfiler::initialize(const SimulationConfig &config) {
 
 void MemoryProfiler::record(const MemoryAccess &access) {
     if (!_initialized) return;
+
+    CAMATOffloadingAdvisor::instance().record(access);
 
     const uint64_t queue_wait =
         access.dram_enter_cycle >= access.start_cycle
@@ -60,6 +64,8 @@ void MemoryProfiler::record(const MemoryAccess &access) {
 
 void MemoryProfiler::flush() const {
     if (!_initialized) return;
+
+    CAMATOffloadingAdvisor::instance().flush();
 
     std::error_code ec;
     std::filesystem::create_directories(_output_dir, ec);

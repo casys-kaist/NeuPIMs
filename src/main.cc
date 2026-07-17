@@ -1,4 +1,5 @@
 #include "Simulator.h"
+#include "CAMATOffloadingAdvisor.h"
 #include "MemoryProfiler.h"
 #include "TraceLogger.h"
 #include "allocator/AddressAllocator.h"
@@ -72,6 +73,7 @@ int main(int argc, char **argv) {
     Config::global_config.log_dir = log_dir_path;
     TraceLogger::instance().initialize(Config::global_config);
     TraceLogger::instance().set_enabled(false);
+    CAMATOffloadingAdvisor::instance().initialize(Config::global_config);
     MemoryProfiler::instance().initialize(Config::global_config);
 
     Operation::initialize(Config::global_config);

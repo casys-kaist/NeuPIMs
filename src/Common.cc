@@ -103,6 +103,7 @@ std::vector<MemoryAccess *> MemoryAccess::from_instruction(Instruction &inst, ui
                 .req_type = req_type,
                 .request = request,
                 .core_id = core_id,
+                .tensor_id = inst.tensor_id,
                 .start_cycle = start_cycle,
                 .buffer_id = buffer_id,
                 .parent_tile = inst.parent_tile,
@@ -144,6 +145,7 @@ std::vector<MemoryAccess *> MemoryAccess::from_instruction(Instruction &inst, ui
             .req_type = req_type,
             .request = request,
             .core_id = core_id,
+            .tensor_id = inst.tensor_id,
             .start_cycle = start_cycle,
             .buffer_id = buffer_id,
             .parent_tile = inst.parent_tile,
@@ -524,6 +526,7 @@ MemoryAccess *TransToMemoryAccess(Instruction &inst, uint32_t size, uint32_t cor
         .req_type = req_type,  //
         .request = true,
         .core_id = core_id,
+        .tensor_id = inst.tensor_id,
         .start_cycle = start_cycle,
         .dram_enter_cycle = 0,
         .dram_finish_cycle = 0,
