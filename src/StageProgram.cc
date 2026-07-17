@@ -136,16 +136,16 @@ void StageProgram::init_PIM_program() {
     mha_pim_inputs.insert(mha_pim_inputs.end(), keys.begin(),
                           keys.end());  // querys, keys
 
-    auto logit_softmax = add_op(std::make_shared<NeuPIMSLogitSoftmax>(
-        name_gen(LAYER(0), BlockType::Attention, OperationType::NeuPIMSLogitSoftmax)));
-    inputs = get_outputs(logit_softmax, mha_pim_inputs);
+    auto gemv_softmax = add_op(std::make_shared<PIMGEMVSoftmax>(
+        name_gen(LAYER(0), BlockType::Attention, OperationType::PIMGEMVSoftmax)));
+    inputs = get_outputs(gemv_softmax, mha_pim_inputs);
 
     /* pim_gemv + add */
     inputs.insert(inputs.end(), values.begin(), values.end());  // logits, values
 
-    auto attend = add_op(std::make_shared<NeuPIMSAttend>(
-        name_gen(LAYER(0), BlockType::Attention, OperationType::NeuPIMSAttend)));
-    inputs = get_outputs(attend, inputs);
+    auto gemv_add = add_op(std::make_shared<PIMGEMVAdd>(
+        name_gen(LAYER(0), BlockType::Attention, OperationType::PIMGEMVAdd)));
+    inputs = get_outputs(gemv_add, inputs);
 
     find_executable_node(query);
 }

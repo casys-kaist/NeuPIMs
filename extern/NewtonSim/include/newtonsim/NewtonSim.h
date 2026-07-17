@@ -1,6 +1,7 @@
 #ifndef __NEWTONSIM__H
 #define __NEWTONSIM__H
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <string>

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "Common.h"
 
@@ -18,6 +19,12 @@ class TraceLogger {
                                      const std::string &pipeline, const Instruction &inst);
     void record_memory_latency(uint64_t cycle, uint32_t core_id, uint32_t channel_id,
                                const MemoryAccess &access, uint64_t latency);
+    void record_dram_request_admit(uint64_t cycle, uint32_t channel_id,
+                                   const MemoryAccess &access);
+    void record_dram_request_complete(uint64_t cycle, uint32_t channel_id,
+                                      const MemoryAccess &access, uint64_t queue_wait_cycles,
+                                      uint64_t dram_service_cycles,
+                                      uint64_t total_memory_latency);
     void record_queue_occupancy(uint64_t cycle, uint32_t core_id, const std::string &queue,
                                 uint32_t depth);
     void record_sram_utilization(uint64_t cycle, uint32_t core_id, const std::string &buffer,
@@ -60,8 +67,30 @@ class TraceLogger {
     uint64_t _bank_conflicts = 0;
     uint64_t _row_buffer_hits = 0;
     uint64_t _row_buffer_misses = 0;
+    uint64_t _dram_bytes_admitted = 0;
     uint64_t _dram_bytes_completed = 0;
+    uint64_t _last_observed_cycle = 0;
+
+    struct DramChannelStat {
+        uint64_t admitted_requests = 0;
+        uint64_t completed_requests = 0;
+        uint64_t read_requests = 0;
+        uint64_t write_requests = 0;
+        uint64_t pim_requests = 0;
+        uint64_t bytes_admitted = 0;
+        uint64_t bytes_completed = 0;
+        uint64_t total_queue_wait_cycles = 0;
+        uint64_t total_dram_service_cycles = 0;
+        uint64_t total_memory_latency_cycles = 0;
+        uint64_t max_memory_latency_cycles = 0;
+        std::vector<uint64_t> latency_histogram;
+    };
+
+    std::vector<DramChannelStat> _dram_channel_stats;
 
     void ensure_initialized();
+    void ensure_dram_channel(uint32_t channel_id);
+    uint32_t latency_bin(uint64_t latency) const;
+    void update_request_type_counts(DramChannelStat &stat, MemoryAccessType type);
     void write_csv_line(const std::string &path, const std::string &header, const std::string &row);
 };

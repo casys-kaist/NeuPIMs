@@ -1,5 +1,6 @@
 #include "Dram.h"
 
+#include "MemoryProfiler.h"
 #include "helper/HelperFunctions.h"
 
 // >>> gsheo
@@ -105,8 +106,8 @@ void PIM::push(uint32_t cid, MemoryAccess *request) {
     assert(start_addr == target_addr);
     assert(request->size == atomic_bytes);
 
-    int count = 0;
     request->request = false;
+    request->dram_enter_cycle = _cycles;
 
     _mem_req_cnt++;
     _mem->AddTransaction(target_addr, int(request->req_type), request);
@@ -156,6 +157,9 @@ void PIM::pop(uint32_t cid) {
     update_stat(cid);
 
     assert(!is_empty(cid));
+    auto *mem_response = top(cid);
+    mem_response->dram_finish_cycle = _cycles;
+    MemoryProfiler::instance().record(*mem_response);
     _mem->Pop(cid);
 }
 

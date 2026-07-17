@@ -195,8 +195,8 @@ typedef struct MemoryAccess {
     bool request;
     uint32_t core_id;
     cycle_type start_cycle;
-    cycle_type dram_enter_cycle;
-    cycle_type dram_finish_cycle;
+    cycle_type dram_enter_cycle = 0;
+    cycle_type dram_finish_cycle = 0;
     int buffer_id;
 
     static std::vector<MemoryAccess *> from_instruction(Instruction &inst, uint32_t id,

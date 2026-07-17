@@ -525,6 +525,8 @@ MemoryAccess *TransToMemoryAccess(Instruction &inst, uint32_t size, uint32_t cor
         .request = true,
         .core_id = core_id,
         .start_cycle = start_cycle,
+        .dram_enter_cycle = 0,
+        .dram_finish_cycle = 0,
         .buffer_id = buffer_id,
         .parent_tile = inst.parent_tile,
         .stage_platform = stage_platform,

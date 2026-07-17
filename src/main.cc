@@ -1,4 +1,6 @@
 #include "Simulator.h"
+#include "MemoryProfiler.h"
+#include "TraceLogger.h"
 #include "allocator/AddressAllocator.h"
 #include "helper/CommandLineParser.h"
 #include "operations/Operation.h"
@@ -68,6 +70,9 @@ int main(int argc, char **argv) {
     initialize_system_config(sys_config_path);
 
     Config::global_config.log_dir = log_dir_path;
+    TraceLogger::instance().initialize(Config::global_config);
+    TraceLogger::instance().set_enabled(false);
+    MemoryProfiler::instance().initialize(Config::global_config);
 
     Operation::initialize(Config::global_config);
 
